@@ -1,0 +1,107 @@
+{
+  "name": "Prediction",
+  "type": "object",
+  "description": "A pre-game prediction, frozen at tip-off and graded after the game",
+  "properties": {
+    "espnId": {
+      "type": "string"
+    },
+    "season": {
+      "type": "string"
+    },
+    "gameDay": {
+      "type": "string"
+    },
+    "date": {
+      "type": "string"
+    },
+    "neutral": {
+      "type": "boolean"
+    },
+    "homeTeamId": {
+      "type": "string"
+    },
+    "awayTeamId": {
+      "type": "string"
+    },
+    "homeName": {
+      "type": "string"
+    },
+    "awayName": {
+      "type": "string"
+    },
+    "predHome": {
+      "type": "number"
+    },
+    "predAway": {
+      "type": "number"
+    },
+    "predMargin": {
+      "type": "number",
+      "description": "Home minus away"
+    },
+    "predTotal": {
+      "type": "number"
+    },
+    "predTempo": {
+      "type": "number"
+    },
+    "winProbHome": {
+      "type": "number",
+      "description": "0 to 1"
+    },
+    "ratingRunId": {
+      "type": "string"
+    },
+    "modelVersion": {
+      "type": "string"
+    },
+    "graded": {
+      "type": "boolean",
+      "default": false
+    },
+    "actualHome": {
+      "type": "number"
+    },
+    "actualAway": {
+      "type": "number"
+    },
+    "correctWinner": {
+      "type": "boolean"
+    },
+    "marginError": {
+      "type": "number",
+      "description": "Predicted minus actual margin"
+    },
+    "totalError": {
+      "type": "number"
+    },
+    "brier": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "espnId",
+    "gameDay",
+    "homeTeamId",
+    "awayTeamId"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

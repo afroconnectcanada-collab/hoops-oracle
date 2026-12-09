@@ -1,0 +1,62 @@
+{
+  "name": "BacktestRun",
+  "type": "object",
+  "description": "Walk-forward accuracy test (ratings use only games played before each week)",
+  "properties": {
+    "season": {
+      "type": "string"
+    },
+    "modelVersion": {
+      "type": "string"
+    },
+    "startDate": {
+      "type": "string"
+    },
+    "stepDays": {
+      "type": "number"
+    },
+    "games": {
+      "type": "number"
+    },
+    "accuracy": {
+      "type": "number"
+    },
+    "marginMAE": {
+      "type": "number"
+    },
+    "totalMAE": {
+      "type": "number"
+    },
+    "brier": {
+      "type": "number"
+    },
+    "bestSigma": {
+      "type": "number"
+    },
+    "metricsJson": {
+      "type": "string",
+      "description": "Full metrics including calibration table and baselines"
+    }
+  },
+  "required": [
+    "season"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

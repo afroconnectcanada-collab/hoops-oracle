@@ -1,0 +1,41 @@
+{
+  "name": "JobLog",
+  "type": "object",
+  "description": "Log of data jobs",
+  "properties": {
+    "action": {
+      "type": "string"
+    },
+    "ok": {
+      "type": "boolean"
+    },
+    "details": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "action"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -1,0 +1,13 @@
+// Base44 Project Configuration - HoopMetrics
+// Docs: https://docs.base44.com/developers/backend/overview/project-structure
+{
+  "name": "HoopMetrics",
+  "description": "College basketball efficiency ratings, rankings and game predictions.",
+  "visibility": "public",
+  "site": {
+    "installCommand": "npm install",
+    "buildCommand": "npm run build",
+    "serveCommand": "npm run dev",
+    "outputDirectory": "./dist"
+  }
+}

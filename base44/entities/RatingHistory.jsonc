@@ -1,0 +1,55 @@
+{
+  "name": "RatingHistory",
+  "type": "object",
+  "description": "Daily rating snapshot per team, for trend charts",
+  "properties": {
+    "teamId": {
+      "type": "string"
+    },
+    "season": {
+      "type": "string"
+    },
+    "day": {
+      "type": "string",
+      "description": "YYYY-MM-DD"
+    },
+    "rank": {
+      "type": "number"
+    },
+    "adjEM": {
+      "type": "number"
+    },
+    "adjO": {
+      "type": "number"
+    },
+    "adjD": {
+      "type": "number"
+    },
+    "adjT": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "teamId",
+    "season",
+    "day"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

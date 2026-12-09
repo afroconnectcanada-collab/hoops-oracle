@@ -1,0 +1,20 @@
+// Every morning at 6:00 AM US Eastern: import yesterday's and today's games, rebuild ratings,
+// grade finished predictions and predict the next few days.
+{
+  "name": "Daily Update",
+  "description": "Imports games, rebuilds ratings, grades and makes predictions every morning",
+  "trigger": { "config": { "trigger_type": "scheduled", "cron_expression": "0 6 * * *", "timezone": "America/New_York" } },
+  "definition": {
+    "document": { "dsl": "1.0.0", "name": "daily_update", "version": "1.0", "namespace": "base44" },
+    "do": [
+      {
+        "run_daily": {
+          "call": "invoke_backend_function",
+          "with": { "function_name": "hoopmetricsJobs", "args": { "action": "daily" } },
+          "then": "end",
+          "x-base44": { "title": "Daily update", "description": "Import, rate, grade, predict" }
+        }
+      }
+    ]
+  }
+}

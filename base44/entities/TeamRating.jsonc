@@ -1,0 +1,122 @@
+{
+  "name": "TeamRating",
+  "type": "object",
+  "description": "Current adjusted ratings, one row per team per season",
+  "properties": {
+    "teamId": {
+      "type": "string",
+      "description": "ESPN team id"
+    },
+    "season": {
+      "type": "string"
+    },
+    "asOf": {
+      "type": "string"
+    },
+    "ratingRunId": {
+      "type": "string"
+    },
+    "games": {
+      "type": "number"
+    },
+    "wins": {
+      "type": "number"
+    },
+    "losses": {
+      "type": "number"
+    },
+    "adjEM": {
+      "type": "number",
+      "description": "Adjusted efficiency margin"
+    },
+    "adjO": {
+      "type": "number",
+      "description": "Adjusted offense, pts per 100 possessions"
+    },
+    "adjD": {
+      "type": "number",
+      "description": "Adjusted defense, lower is better"
+    },
+    "adjT": {
+      "type": "number",
+      "description": "Adjusted tempo, possessions per 40 min"
+    },
+    "rawO": {
+      "type": "number"
+    },
+    "rawD": {
+      "type": "number"
+    },
+    "rawT": {
+      "type": "number"
+    },
+    "sos": {
+      "type": "number",
+      "description": "Mean opponent AdjEM"
+    },
+    "sosO": {
+      "type": "number"
+    },
+    "sosD": {
+      "type": "number"
+    },
+    "recentEM": {
+      "type": "number",
+      "description": "Adjusted margin over the last 5 games"
+    },
+    "form": {
+      "type": "number",
+      "description": "recentEM minus season average"
+    },
+    "luck": {
+      "type": "number",
+      "description": "Win % minus expected win %"
+    },
+    "expectedWinPct": {
+      "type": "number"
+    },
+    "rank": {
+      "type": "number"
+    },
+    "rankO": {
+      "type": "number"
+    },
+    "rankD": {
+      "type": "number"
+    },
+    "rankT": {
+      "type": "number"
+    },
+    "rankSOS": {
+      "type": "number"
+    },
+    "rankForm": {
+      "type": "number"
+    },
+    "rankLuck": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "teamId",
+    "season"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

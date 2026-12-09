@@ -1,0 +1,67 @@
+{
+  "name": "Team",
+  "type": "object",
+  "description": "A Division I men's college basketball team (from ESPN)",
+  "properties": {
+    "espnId": {
+      "type": "string",
+      "description": "ESPN team id"
+    },
+    "name": {
+      "type": "string",
+      "description": "Full name, e.g. Duke Blue Devils"
+    },
+    "shortName": {
+      "type": "string"
+    },
+    "location": {
+      "type": "string"
+    },
+    "abbreviation": {
+      "type": "string"
+    },
+    "displayName": {
+      "type": "string",
+      "description": "Name shown in the app; edit it in Admin to match TeamRankings or your own naming"
+    },
+    "conference": {
+      "type": "string",
+      "description": "Optional; edit in Admin"
+    },
+    "logo": {
+      "type": "string",
+      "description": "Logo image URL"
+    },
+    "color": {
+      "type": "string",
+      "description": "Team colour, e.g. #00539B"
+    },
+    "active": {
+      "type": "boolean",
+      "description": "Show in the app",
+      "default": true
+    }
+  },
+  "required": [
+    "espnId",
+    "name"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

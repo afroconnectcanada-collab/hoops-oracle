@@ -1,0 +1,133 @@
+{
+  "name": "Game",
+  "type": "object",
+  "description": "A completed D1 vs D1 game with box-score totals",
+  "properties": {
+    "espnId": {
+      "type": "string"
+    },
+    "season": {
+      "type": "string",
+      "description": "e.g. 2026-27"
+    },
+    "gameDay": {
+      "type": "string",
+      "description": "YYYY-MM-DD, US Eastern"
+    },
+    "date": {
+      "type": "string",
+      "description": "Tip-off time, ISO"
+    },
+    "neutral": {
+      "type": "boolean"
+    },
+    "status": {
+      "type": "string",
+      "description": "final"
+    },
+    "homeTeamId": {
+      "type": "string"
+    },
+    "awayTeamId": {
+      "type": "string"
+    },
+    "homeName": {
+      "type": "string"
+    },
+    "awayName": {
+      "type": "string"
+    },
+    "homeScore": {
+      "type": "number"
+    },
+    "awayScore": {
+      "type": "number"
+    },
+    "minutes": {
+      "type": "number",
+      "description": "40, plus 5 per overtime"
+    },
+    "possessions": {
+      "type": "number"
+    },
+    "homeFgm": {
+      "type": "number"
+    },
+    "homeFga": {
+      "type": "number"
+    },
+    "homeTpm": {
+      "type": "number"
+    },
+    "homeTpa": {
+      "type": "number"
+    },
+    "homeFtm": {
+      "type": "number"
+    },
+    "homeFta": {
+      "type": "number"
+    },
+    "homeOrb": {
+      "type": "number"
+    },
+    "homeDrb": {
+      "type": "number"
+    },
+    "homeTo": {
+      "type": "number"
+    },
+    "awayFgm": {
+      "type": "number"
+    },
+    "awayFga": {
+      "type": "number"
+    },
+    "awayTpm": {
+      "type": "number"
+    },
+    "awayTpa": {
+      "type": "number"
+    },
+    "awayFtm": {
+      "type": "number"
+    },
+    "awayFta": {
+      "type": "number"
+    },
+    "awayOrb": {
+      "type": "number"
+    },
+    "awayDrb": {
+      "type": "number"
+    },
+    "awayTo": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "espnId",
+    "season",
+    "gameDay",
+    "homeTeamId",
+    "awayTeamId"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

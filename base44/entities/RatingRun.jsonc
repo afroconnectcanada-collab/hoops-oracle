@@ -1,0 +1,72 @@
+{
+  "name": "RatingRun",
+  "type": "object",
+  "description": "One ratings rebuild",
+  "properties": {
+    "season": {
+      "type": "string"
+    },
+    "asOf": {
+      "type": "string",
+      "description": "Date of the latest game included"
+    },
+    "day": {
+      "type": "string"
+    },
+    "modelVersion": {
+      "type": "string"
+    },
+    "isCurrent": {
+      "type": "boolean"
+    },
+    "games": {
+      "type": "number"
+    },
+    "teamCount": {
+      "type": "number"
+    },
+    "avgO": {
+      "type": "number",
+      "description": "League average efficiency"
+    },
+    "avgT": {
+      "type": "number",
+      "description": "League average tempo"
+    },
+    "hca": {
+      "type": "number",
+      "description": "Home-court factor"
+    },
+    "iterations": {
+      "type": "number"
+    },
+    "converged": {
+      "type": "boolean"
+    },
+    "sigma": {
+      "type": "number",
+      "description": "Margin standard deviation used for win probability"
+    }
+  },
+  "required": [
+    "season"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

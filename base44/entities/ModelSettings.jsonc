@@ -1,0 +1,53 @@
+{
+  "name": "ModelSettings",
+  "type": "object",
+  "description": "Model settings (Admin page). Blank values use the tested defaults.",
+  "properties": {
+    "sigma": {
+      "type": "number",
+      "description": "Default 12"
+    },
+    "homeCourtFactor": {
+      "type": "number",
+      "description": "Default 1.014 (about 3 points)"
+    },
+    "shrinkGames": {
+      "type": "number",
+      "description": "Default 2"
+    },
+    "blowoutCap": {
+      "type": "number",
+      "description": "Default 30"
+    },
+    "recentGames": {
+      "type": "number",
+      "description": "Default 5"
+    },
+    "recencyHalfLifeDays": {
+      "type": "number",
+      "description": "Blank = all games weighted equally"
+    },
+    "predictDays": {
+      "type": "number",
+      "description": "Default 3"
+    }
+  },
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

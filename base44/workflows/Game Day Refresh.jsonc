@@ -1,0 +1,20 @@
+// Every 2 hours from noon to midnight US Eastern: import today's finished games, grade them and
+// add predictions for games added to today's schedule. Ratings are rebuilt only by the Daily Update.
+{
+  "name": "Game Day Refresh",
+  "description": "Grades finished games and refreshes today's predictions every 2 hours",
+  "trigger": { "config": { "trigger_type": "scheduled", "cron_expression": "0 12-23/2 * * *", "timezone": "America/New_York" } },
+  "definition": {
+    "document": { "dsl": "1.0.0", "name": "game_day_refresh", "version": "1.0", "namespace": "base44" },
+    "do": [
+      {
+        "run_refresh": {
+          "call": "invoke_backend_function",
+          "with": { "function_name": "hoopmetricsJobs", "args": { "action": "refresh" } },
+          "then": "end",
+          "x-base44": { "title": "Game day refresh", "description": "Import today, grade, predict" }
+        }
+      }
+    ]
+  }
+}
