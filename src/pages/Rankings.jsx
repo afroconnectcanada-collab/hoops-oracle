@@ -1,10 +1,24 @@
 import { useMemo, useState } from 'react';
-import { Search, ArrowDown, ArrowUp } from 'lucide-react';
+import { Search, ArrowDown, ArrowUp, Download, Lock } from 'lucide-react';
 import { getRatings, teamName } from '@/lib/data';
+import { useAuth } from '@/hooks/useAuth';
+import { AdSlot, UpgradeBanner } from '@/components/monetize';
 import { f1, signed } from '@/lib/model';
 import { Async, Empty, PageHead, TeamLink, useAsync } from '@/components/ui';
 
 // key, label, higherIsBetter, rank key, formatter, tooltip
+const PRO_ONLY = new Set(['sos', 'form', 'luck']);
+
+function downloadCsv(rows) {
+  const cols = ['rank', 'team', 'wins', 'losses', 'adjEM', 'adjO', 'adjD', 'adjT', 'sos', 'form', 'luck', 'rankO', 'rankD', 'rankT', 'rankSOS'];
+  const esc = (v) => (/[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v);
+  const lines = [cols.join(','), ...rows.map((r) => cols.map((c) => esc(c === 'team' ? teamName(r.team, r.teamId) : r[c] ?? '')).join(','))];
+  const url = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
+  const a = Object.assign(document.createElement('a'), { href: url, download: `hoopmetrics-ratings-${new Date().toISOString().slice(0, 10)}.csv` });
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 const COLS = [
   ['adjEM', 'AdjEM', true, 'rank', signed, 'Adjusted efficiency margin: points per 100 possessions better than an average D1 team'],
   ['adjO', 'AdjO', true, 'rankO', f1, 'Adjusted offense: points scored per 100 possessions vs an average defense'],
@@ -16,7 +30,10 @@ const COLS = [
 ];
 
 export default function Rankings() {
-  const state = useAsync(getRatings, []);
+  const { isPro, loading } = useAuth();
+  const state = useAsync(() => (loading ? new Promise(() => {}) : getRatings(isPro)), [isPro, loading]);
+  const limited = !!state.data?.limited;
+  const cols = limited ? COLS.filter(([k]) => !PRO_ONLY.has(k)) : COLS;
   const [q, setQ] = useState('');
   const [sort, setSort] = useState({ key: 'adjEM', dir: 'desc' });
 
@@ -41,10 +58,15 @@ export default function Rankings() {
         title="National Rankings"
         sub={run ? `Ratings through ${new Date((run.day || run.asOf.slice(0, 10)) + 'T12:00:00Z').toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })} · ${run.games.toLocaleString()} D1 games · ${run.teamCount} teams` : 'Tempo-free, opponent-adjusted efficiency ratings'}
         right={
-          <label className="relative">
-            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-            <input className="input pl-9 w-60" placeholder="Search teams" value={q} onChange={(e) => setQ(e.target.value)} />
-          </label>
+          <>
+            <label className="relative">
+              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+              <input className="input pl-9 w-60" placeholder="Search teams" value={q} onChange={(e) => setQ(e.target.value)} />
+            </label>
+            {isPro && state.data?.rows?.length > 0 && (
+              <button className="btn-outline" onClick={() => downloadCsv(state.data.rows)}><Download size={16} /> CSV</button>
+            )}
+          </>
         }
       />
       <Async
@@ -63,11 +85,16 @@ export default function Rankings() {
                     <span className="inline-flex items-center gap-1">Team <Arrow k="team" /></span>
                   </th>
                   <th>W-L</th>
-                  {COLS.map(([k, label, hb, , , tip]) => (
+                  {cols.map(([k, label, hb, , , tip]) => (
                     <th key={k} className="cursor-pointer text-right" title={tip} onClick={() => click(k, hb)}>
                       <span className="inline-flex items-center gap-1">{label} <Arrow k={k} /></span>
                     </th>
                   ))}
+                  {limited && (
+                    <th className="text-right">
+                      <span className="inline-flex items-center gap-1"><Lock size={11} /> SOS · Form · Luck</span>
+                    </th>
+                  )}
                 </tr>
               </thead>
               <tbody>
@@ -79,20 +106,29 @@ export default function Rankings() {
                       {r.team?.conference && <span className="ml-2 chip">{r.team.conference}</span>}
                     </td>
                     <td className="text-muted">{r.wins}-{r.losses}</td>
-                    {COLS.map(([k, , , rk, fmt]) => (
+                    {cols.map(([k, , , rk, fmt]) => (
                       <td key={k} className={`text-right ${k === 'adjEM' ? 'font-semibold' : ''}`}>
                         {fmt(r[k])}
-                        <span className="ml-1 text-[11px] text-muted">{r[rk]}</span>
+                        {r[rk] != null && <span className="ml-1 text-[11px] text-muted">{r[rk]}</span>}
                       </td>
                     ))}
+                    {limited && <td className="text-right text-muted blur-[3px] select-none" aria-hidden>+0.0 · +0.0 · +0.00</td>}
                   </tr>
                 ))}
               </tbody>
             </table>
-            {!sorted.length && <div className="p-6 text-center text-muted">No teams match “{q}”.</div>}
+            {!sorted.length && <div className="p-6 text-center text-muted">No teams match “{q}”{limited ? ' in the free top ' + state.data.rows.length : ''}.</div>}
           </div>
         )}
       </Async>
+      {limited && state.data?.rows?.length > 0 && (
+        <div className="mt-4">
+          <UpgradeBanner>
+            You're seeing the top {state.data.rows.length}. <b>Pro</b> unlocks all {state.data.run?.teamCount || 365} teams, strength of schedule, form, luck, every national rank and a CSV download.
+          </UpgradeBanner>
+        </div>
+      )}
+      <AdSlot />
       <p className="text-xs text-muted mt-3">Small numbers are national ranks. AdjD: lower is better. Click a column to sort.</p>
     </div>
   );

@@ -1,0 +1,93 @@
+{
+  "name": "Pass",
+  "type": "object",
+  "description": "HoopMetrics Pro pass (one-time payment). Written only by the billing function.",
+  "properties": {
+    "userId": {
+      "type": "string"
+    },
+    "email": {
+      "type": "string"
+    },
+    "plan": {
+      "type": "string",
+      "enum": [
+        "week",
+        "month",
+        "season",
+        "comp"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "active",
+        "refunded",
+        "revoked"
+      ],
+      "enumColors": [
+        "gray",
+        "green",
+        "red",
+        "red"
+      ]
+    },
+    "source": {
+      "type": "string",
+      "description": "checkout or admin"
+    },
+    "checkoutId": {
+      "type": "string"
+    },
+    "paymentId": {
+      "type": "string"
+    },
+    "amount": {
+      "type": "number",
+      "description": "Minor units, e.g. cents"
+    },
+    "currency": {
+      "type": "string"
+    },
+    "startsAt": {
+      "type": "string"
+    },
+    "expiresAt": {
+      "type": "string"
+    },
+    "paidAt": {
+      "type": "string"
+    },
+    "note": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "userId",
+    "plan",
+    "status"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

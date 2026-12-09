@@ -1,0 +1,62 @@
+{
+  "name": "PublicRanking",
+  "type": "object",
+  "description": "Free view: the top teams of the current ratings (count set in BillingSettings.freeTopN)",
+  "properties": {
+    "teamId": {
+      "type": "string"
+    },
+    "season": {
+      "type": "string"
+    },
+    "asOf": {
+      "type": "string"
+    },
+    "rank": {
+      "type": "number"
+    },
+    "wins": {
+      "type": "number"
+    },
+    "losses": {
+      "type": "number"
+    },
+    "games": {
+      "type": "number"
+    },
+    "adjEM": {
+      "type": "number"
+    },
+    "adjO": {
+      "type": "number"
+    },
+    "adjD": {
+      "type": "number"
+    },
+    "adjT": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "teamId",
+    "season"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -56,6 +56,10 @@
     "modelVersion": {
       "type": "string"
     },
+    "topPickRank": {
+      "type": "number",
+      "description": "1-3 when this is one of the day's Pro Top Picks"
+    },
     "graded": {
       "type": "boolean",
       "default": false
@@ -87,7 +91,11 @@
     "awayTeamId"
   ],
   "rls": {
-    "read": {},
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
     "create": {
       "user_condition": {
         "role": "admin"

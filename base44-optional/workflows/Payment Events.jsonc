@@ -1,0 +1,30 @@
+// OPTIONAL. Move this file to base44/workflows/ only AFTER a payment provider (Stripe or Base44 Payments)
+// is connected in Base44: a workflow with a payment trigger fails to activate when none is connected.
+// It ends a pass when its payment is refunded, and activates a paid pass if the buyer closed the
+// browser before returning to the app. Passes work without it (the Account page checks payments itself).
+{
+  "name": "Payment Events",
+  "description": "Activates paid passes and ends refunded ones",
+  "trigger": { "config": { "trigger_type": "app_payment", "events": ["payment_succeeded", "payment_refunded"] } },
+  "definition": {
+    "document": { "dsl": "1.0.0", "name": "payment_events", "version": "1.0", "namespace": "base44" },
+    "do": [
+      {
+        "update_pass": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "billing",
+            "args": {
+              "action": "event",
+              "event_type": "${ .trigger.event_type }",
+              "checkout_id": "${ .trigger.checkout_id }",
+              "payment_id": "${ .trigger.payment_id }"
+            }
+          },
+          "then": "end",
+          "x-base44": { "title": "Update pass", "description": "Activate or refund" }
+        }
+      }
+    ]
+  }
+}

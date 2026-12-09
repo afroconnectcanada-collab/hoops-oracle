@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
-import { BarChart3, CalendarDays, Swords, Target, BookOpen, Shield, Sun, Moon, Menu, X, LogIn, LogOut } from 'lucide-react';
+import { BarChart3, CalendarDays, Swords, Target, BookOpen, Shield, Sun, Moon, Menu, X, LogIn, LogOut, Sparkles, User } from 'lucide-react';
+import { ProBadge, SponsorBanner } from '@/components/monetize';
 import { useAuth } from '@/hooks/useAuth';
 import { useTheme } from '@/hooks/useTheme';
 
@@ -16,7 +17,7 @@ export function Logo() {
 }
 
 export default function Layout() {
-  const { user, isAdmin, login, logout } = useAuth();
+  const { user, isAdmin, login, logout, isPro } = useAuth();
   const [theme, toggle] = useTheme();
   const [open, setOpen] = useState(false);
   const nav = [
@@ -40,15 +41,21 @@ export default function Layout() {
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-1">
+            {isPro ? (
+              <Link to="/account" className="hidden sm:inline-flex mr-1"><ProBadge /></Link>
+            ) : (
+              <Link to="/pricing" className="btn-primary h-8 hidden sm:inline-flex mr-1"><Sparkles size={14} /> Go Pro</Link>
+            )}
             <button className="btn-ghost w-9 px-0" onClick={toggle} aria-label="Switch light or dark">
               {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
             </button>
             {user ? (
-              <button className="btn-ghost hidden sm:inline-flex" onClick={logout} title={user.email}>
-                <LogOut size={16} /> Sign out
-              </button>
+              <>
+                <Link to="/account" className="btn-ghost w-9 px-0 hidden sm:inline-flex" title={`Account (${user.email})`} aria-label="Account"><User size={16} /></Link>
+                <button className="btn-ghost w-9 px-0 hidden sm:inline-flex" onClick={logout} title="Sign out" aria-label="Sign out"><LogOut size={16} /></button>
+              </>
             ) : (
-              <button className="btn-ghost hidden sm:inline-flex" onClick={login}>
+              <button className="btn-ghost hidden sm:inline-flex" onClick={() => login()}>
                 <LogIn size={16} /> Sign in
               </button>
             )}
@@ -64,12 +71,17 @@ export default function Layout() {
                 <n.icon size={16} /> {n.label}
               </NavLink>
             ))}
-            <button className="btn-ghost justify-start" onClick={user ? logout : login}>
+            <NavLink to={isPro ? '/account' : '/pricing'} onClick={() => setOpen(false)} className="btn-ghost justify-start !text-brand">
+              <Sparkles size={16} /> {isPro ? 'Pro account' : 'Go Pro'}
+            </NavLink>
+            {user && <NavLink to="/account" onClick={() => setOpen(false)} className="btn-ghost justify-start"><User size={16} /> Account</NavLink>}
+            <button className="btn-ghost justify-start" onClick={user ? logout : () => login()}>
               {user ? <LogOut size={16} /> : <LogIn size={16} />} {user ? 'Sign out' : 'Sign in'}
             </button>
           </nav>
         )}
       </header>
+      <SponsorBanner />
       <main className="flex-1 w-full max-w-7xl mx-auto px-4 py-6">
         <Outlet />
       </main>
@@ -77,6 +89,7 @@ export default function Layout() {
         <div className="max-w-7xl mx-auto px-4 py-4 flex flex-wrap gap-x-4 gap-y-1">
           <span>HoopMetrics · Division I men's basketball · Data: ESPN</span>
           <span>For analysis and entertainment. Not betting advice.</span>
+          <Link to="/pricing" className="hover:text-brand">Pro passes</Link>
         </div>
       </footer>
     </div>

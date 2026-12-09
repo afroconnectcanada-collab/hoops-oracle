@@ -3,7 +3,9 @@ import { useSearchParams } from 'react-router-dom';
 import { ArrowLeftRight } from 'lucide-react';
 import { getRatings, teamName } from '@/lib/data';
 import { f1, moneyline, pct, predictMatchup, signed, spread } from '@/lib/model';
-import { Async, Empty, PageHead, ProbBar, TeamLink, useAsync } from '@/components/ui';
+import { Async, Empty, PageHead, ProbBar, TeamLink, Spinner, useAsync } from '@/components/ui';
+import { useAuth } from '@/hooks/useAuth';
+import { Paywall } from '@/components/monetize';
 
 function TeamPicker({ rows, value, onChange, label }) {
   return (
@@ -23,7 +25,20 @@ function TeamPicker({ rows, value, onChange, label }) {
 }
 
 export default function Matchup() {
-  const state = useAsync(getRatings, []);
+  const { isPro, loading } = useAuth();
+  if (loading) return <div className="py-16 flex justify-center"><Spinner size={26} /></div>;
+  if (!isPro)
+    return (
+      <div>
+        <PageHead title="Matchup Predictor" sub="Any two Division I teams, at either court or a neutral site." />
+        <Paywall title="The matchup predictor is a Pro feature" text="Pick any two teams and a venue to get a projected score, spread, total, tempo and win probability." />
+      </div>
+    );
+  return <MatchupPro />;
+}
+
+function MatchupPro() {
+  const state = useAsync(() => getRatings(true), []);
   const [params, setParams] = useSearchParams();
   const [a, b, loc] = [params.get('a') || '', params.get('b') || '', params.get('loc') || 'neutral'];
   const set = (patch) => setParams({ a, b, loc, ...patch });

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Play, RefreshCw, Save, Search, Check, AlertTriangle } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
-import { clearCache, getTeams, todayET } from '@/lib/data';
+import { clearCache, getTeams, money, todayET } from '@/lib/data';
 import { Async, PageHead, Spinner, useAsync } from '@/components/ui';
 
 const job = async (action, extra = {}) => {
@@ -120,6 +120,7 @@ export default function Admin() {
             ['Predict next days', 'predict'],
             ['Grade finished games', 'grade'],
             ['Run backtest', 'backtest'],
+            ['Rebuild free tables', 'publish'],
           ].map(([label, action]) => (
             <button key={action} className="btn-outline" disabled={!!busy} onClick={() => one(label, action)}>
               {busy === label ? <Spinner size={16} /> : <RefreshCw size={16} />} {label}
@@ -137,6 +138,7 @@ export default function Admin() {
         )}
       </div>
 
+      <Monetization />
       <Settings />
       <TeamNames />
 
@@ -275,6 +277,124 @@ function TeamNames() {
           </div>
         )}
       </Async>
+    </div>
+  );
+}
+
+const BILLING = [
+  ['salesOpen', 'Sell passes', 'bool', true, ''],
+  ['currency', 'Currency', 'text', 'usd', '3-letter code, e.g. usd or cad. Must match your payment account.'],
+  ['weekPrice', '7-Day Pass (cents)', 'number', 499, '499 = $4.99'],
+  ['monthPrice', '30-Day Pass (cents)', 'number', 999, ''],
+  ['seasonPrice', 'Season Pass (cents)', 'number', 2999, ''],
+  ['seasonPassEnd', 'Season pass ends (MM-DD)', 'text', '04-30', 'Passes bought after this date cover next season.'],
+  ['freeTopN', 'Free rankings (teams)', 'number', 25, 'Run "Rebuild free tables" after changing.'],
+  ['topPicks', 'Top Picks per day', 'number', 3, '0 turns Top Picks off. Applies from the next prediction run.'],
+  ['topPickMaxProb', 'Top Pick max win chance', 'number', 0.85, 'Leaves out obvious mismatches. 0.85 = 85%.'],
+  ['adsenseClient', 'AdSense publisher id', 'text', '', 'ca-pub-… Blank = no ads. Free visitors only.'],
+  ['adsenseSlot', 'AdSense ad unit id', 'text', '', ''],
+  ['sponsorText', 'Sponsor banner text', 'text', '', 'Shown to free visitors under the header.'],
+  ['sponsorUrl', 'Sponsor link (https://…)', 'text', '', ''],
+];
+
+function Monetization() {
+  const settings = useAsync(async () => (await base44.entities.BillingSettings.list('-created_date', 1))[0] || null, []);
+  const sales = useAsync(async () => (await base44.functions.invoke('billing', { action: 'sales' })).data, []);
+  const [form, setForm] = useState(null);
+  const [msg, setMsg] = useState('');
+  const [grant, setGrant] = useState({ email: '', days: '' });
+  const cur = form || settings.data || {};
+  const val = (k, type, def) => (cur[k] === undefined || cur[k] === null ? (type === 'bool' ? def : '') : cur[k]);
+
+  const save = async () => {
+    const data = Object.fromEntries(
+      BILLING.map(([k, , type]) => {
+        const v = cur[k];
+        if (type === 'bool') return [k, v !== false];
+        if (type === 'number') return [k, v === '' || v == null ? null : Number(v)];
+        return [k, v ? String(v).trim() : null];
+      })
+    );
+    if (settings.data?.id) await base44.entities.BillingSettings.update(settings.data.id, data);
+    else await base44.entities.BillingSettings.create(data);
+    clearCache();
+    setForm(null);
+    settings.reload();
+    setMsg('Saved.');
+  };
+  const act = async (action) => {
+    try {
+      const res = await base44.functions.invoke('billing', { action, email: grant.email.trim(), days: grant.days ? Number(grant.days) : null });
+      setMsg(action === 'grant' ? `Pro granted until ${new Date(res.data.expiresAt).toLocaleDateString()}.` : `Ended ${res.data.revoked} pass(es).`);
+      sales.reload();
+    } catch (e) {
+      setMsg(errText(e));
+    }
+  };
+
+  return (
+    <div className="card p-5 space-y-5">
+      <div>
+        <div className="h2">Monetization</div>
+        <p className="text-sm text-muted">Pro passes are one-time payments through the payment provider connected in Base44 (Stripe or Base44 Payments). Free visitors see the top teams, every pick except the Top Picks, and the accuracy record.</p>
+      </div>
+
+      <Async state={sales}>
+        {(s) => (
+          <div className="space-y-3">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              <div className="bg-panel2 rounded-lg p-3"><div className="label">Active Pro users</div><div className="font-display font-bold text-2xl">{s.activePro}</div></div>
+              <div className="bg-panel2 rounded-lg p-3"><div className="label">Passes sold</div><div className="font-display font-bold text-2xl">{s.passesSold}</div></div>
+              <div className="bg-panel2 rounded-lg p-3"><div className="label">Revenue</div><div className="font-display font-bold text-2xl">{money(s.revenue || 0, settings.data?.currency || 'usd')}</div></div>
+              <div className="bg-panel2 rounded-lg p-3"><div className="label">Refunded</div><div className="font-display font-bold text-2xl">{s.refunded}</div></div>
+            </div>
+            {s.recent?.length > 0 && (
+              <div className="overflow-x-auto max-h-64">
+                <table className="tbl">
+                  <thead><tr><th>Date</th><th>Email</th><th>Pass</th><th>Status</th><th className="text-right">Amount</th><th>Until</th></tr></thead>
+                  <tbody>
+                    {s.recent.map((p) => (
+                      <tr key={p.id}>
+                        <td>{new Date(p.created_date).toLocaleDateString()}</td>
+                        <td>{p.email}</td>
+                        <td>{p.plan}</td>
+                        <td>{p.status}</td>
+                        <td className="text-right">{p.amount ? money(p.amount, p.currency || 'usd') : '–'}</td>
+                        <td>{p.expiresAt ? new Date(p.expiresAt).toLocaleDateString() : '–'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
+      </Async>
+
+      <div className="flex flex-wrap items-end gap-2">
+        <label><span className="label">Give or end Pro for (email)</span><input className="input mt-1 w-64" value={grant.email} onChange={(e) => setGrant({ ...grant, email: e.target.value })} placeholder="person@example.com" /></label>
+        <label><span className="label">Days (blank = season)</span><input type="number" className="input mt-1 w-32" value={grant.days} onChange={(e) => setGrant({ ...grant, days: e.target.value })} /></label>
+        <button className="btn-outline" disabled={!grant.email} onClick={() => act('grant')}>Give Pro</button>
+        <button className="btn-ghost" disabled={!grant.email} onClick={() => act('revoke')}>End Pro</button>
+      </div>
+
+      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        {BILLING.map(([k, label, type, def, help]) => (
+          <label key={k} className="block">
+            <span className="label">{label}</span>
+            {type === 'bool' ? (
+              <div className="mt-2"><input type="checkbox" checked={val(k, type, def) !== false} onChange={(e) => setForm({ ...cur, [k]: e.target.checked })} /></div>
+            ) : (
+              <input type={type === 'number' ? 'number' : 'text'} step="any" className="input mt-1" placeholder={def === '' ? '' : String(def)} value={val(k, type, def)} onChange={(e) => setForm({ ...cur, [k]: e.target.value })} />
+            )}
+            {help && <span className="text-xs text-muted">{help}</span>}
+          </label>
+        ))}
+      </div>
+      <div className="flex items-center gap-3">
+        <button className="btn-primary" onClick={() => save().catch((e) => setMsg(errText(e)))}><Save size={16} /> Save monetization settings</button>
+        {msg && <span className="text-sm text-muted">{msg}</span>}
+      </div>
     </div>
   );
 }

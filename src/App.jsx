@@ -10,6 +10,8 @@ import Matchup from '@/pages/Matchup';
 import Accuracy from '@/pages/Accuracy';
 import Methodology from '@/pages/Methodology';
 import NotFound from '@/pages/NotFound';
+import Pricing from '@/pages/Pricing';
+import Account from '@/pages/Account';
 
 const Admin = lazy(() => import('@/pages/Admin'));
 const Loading = () => <div className="py-16 flex justify-center"><Spinner size={26} /></div>;
@@ -36,6 +38,8 @@ export default function App() {
           <Route path="/matchup" element={<Matchup />} />
           <Route path="/accuracy" element={<Accuracy />} />
           <Route path="/methodology" element={<Methodology />} />
+          <Route path="/pricing" element={<Pricing />} />
+          <Route path="/account" element={<Account />} />
           <Route path="/admin" element={<AdminOnly><Admin /></AdminOnly>} />
           <Route path="*" element={<NotFound />} />
         </Route>

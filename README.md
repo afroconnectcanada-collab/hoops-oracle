@@ -62,19 +62,41 @@ npx base44 deploy    # uploads entities, functions, workflows and the site
 - **Changing the rating math:** the engine is in `base44/shared/ratingEngine.ts`. The matchup page uses a copy of the prediction formula in `src/lib/model.js`, because frontend code can't import from `base44/`. `npm test` checks that the two match.
 - **Tuning without code:** use Admin → Model settings, then rebuild ratings and run a backtest.
 
+## 4. Making money (Pro passes, ads, sponsor)
+**Free vs Pro**
+- **Free:** top 25 rankings (basic columns), the predicted winner and win chance for every game, the accuracy record and the methodology.
+- **Pro:** all teams and every metric, projected scores, spreads, totals and fair moneylines, the matchup predictor, team trends, CSV download, **daily Top Picks** and no ads.
+- **Top Picks:** each day, the 3 most confident picks among competitive games (favourite's win chance at or below 85%). Free users see locked cards with the teams hidden. After the games are graded, the picks are revealed to everyone, and their record is shown on the Accuracy page as proof.
+- **Passes are one-time payments:** 7 days for $4.99, 30 days for $9.99, or the season for $29.99 (ends Apr 30). Nothing renews. Passes stack. Admins always have Pro.
+- **Access is checked on the server.** Pro data (TeamRating, RatingHistory, Prediction) can only be read by admins and is served to pass holders by the `proData` function. The free pages read the public tables PublicRanking and PublicPick. A payment counts only after the `billing` function confirms it with the payment provider.
+
+**Setup**
+1. In Base44, connect **Stripe** (or Base44 Payments) under the app's payment settings. PayPal won't work, because this app uses the redirect checkout.
+2. Optional, for instant activation and refunds: after a provider is connected, move `base44-optional/workflows/Payment Events.jsonc` into `base44/workflows/`. Without it, a pass activates when the buyer returns to /account or next opens the site.
+3. In **/admin → Monetization**: set prices, the season-pass end date, the free rankings count, the number of Top Picks (0 turns them off) and whether sales are open. You can also give or end Pro for a user by email, and see sales.
+4. **Ads (optional):** enter your AdSense publisher ID (`ca-pub-…`) and ad slot ID in Admin. Ads are shown to free users only. Add `public/ads.txt` with the line Google gives you.
+5. **Sponsor (optional):** a sponsor text and link appear under the header for everyone.
+6. **Existing apps:** after updating, press **Admin → Rebuild free tables** once, so the public tables fill up.
+
+Keep your pricing, refund and terms text in line with your payment provider's rules and local law. The site says it is for analysis and entertainment, not betting advice. No sportsbook affiliate links are included.
+
 ## Project layout
 ```
 base44/
   config.jsonc                       app config (name, build commands)
-  entities/*.jsonc                   Team, Game, TeamRating, RatingHistory, RatingRun, Prediction, BacktestRun, ModelSettings, JobLog
+  entities/*.jsonc                   Team, Game, TeamRating, RatingHistory, RatingRun, Prediction, BacktestRun, ModelSettings, JobLog,
+                                     PublicRanking, PublicPick (free data), Pass, BillingSettings (monetization)
   functions/hoopmetricsJobs/entry.ts backend function (admins and workflows only): import, rate, predict, grade, backtest, daily, refresh, status
+  functions/billing/entry.ts         plans, checkout, confirm, admin grant/revoke/sales, payment events
+  functions/proData/entry.ts         Pro-only data for pass holders
+  shared/billing.ts                  passes, prices, payment checks
   shared/ratingEngine.ts             rating and prediction math (pure functions)
   shared/espn.ts                     ESPN import
   shared/jobs.ts                     the jobs the function runs
   workflows/*.jsonc                  Daily Update (6 AM ET), Game Day Refresh (every 2 h, noon-midnight ET)
 src/
-  pages/        Rankings, Team, Games, Matchup, Accuracy, Methodology, Admin, NotFound
-  components/   Layout (header and nav), ui (cards, tables, charts)
+  pages/        Rankings, Team, Games, Matchup, Accuracy, Methodology, Pricing, Account, Admin, NotFound
+  components/   Layout (header and nav), ui (cards, tables, charts), monetize (paywall, ads, sponsor)
   lib/data.js   database queries     lib/model.js  matchup formula and number formats
 tests/          node --test: engine, frontend/backend formula match, full job run against a stand-in database
 ```
@@ -82,7 +104,7 @@ tests/          node --test: engine, frontend/backend formula match, full job ru
 ## Develop locally
 ```bash
 npm install
-npm test        # 7 tests; the import test needs internet access to ESPN
+npm test        # 15 tests; the import test needs internet access to ESPN
 npm run dev     # needs VITE_BASE44_APP_ID in .env.local
 npm run build
 ```

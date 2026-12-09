@@ -8,10 +8,16 @@
 //   backtest { startDate?, stepDays? } walk-forward accuracy test -> BacktestRun
 //   daily    {}                        import -> rate -> grade -> predict   (the 6 AM scheduled run)
 //   refresh  {}                        import today -> grade -> predict      (the game-day scheduled run)
+//   publish  {}                        rebuild the free public tables (PublicRanking, PublicPick) from current data
 //   status   {}                        counts for the Admin page
+//
+// Free vs Pro: TeamRating, RatingHistory and Prediction are admin-only tables (Pro users get them
+// through the proData function). The free site reads PublicRanking (top N teams) and PublicPick
+// (each game's pick and win chance; full numbers only once the game is graded).
 
 import { computeRatings, predict, backtest, calibrateSigma, possessions } from './ratingEngine.ts';
 import { fetchD1Teams, fetchScoreboard, importDate, compact } from './espn.ts';
+import { getBillingSettings } from './billing.ts';
 
 export const MODEL_VERSION = 'hm-1.0';
 const PAGE = 2000;
@@ -52,6 +58,83 @@ async function updateMany(entity, rows) {
     if (typeof entity.bulkUpdate === 'function') await entity.bulkUpdate(chunk);
     else for (let j = 0; j < chunk.length; j += 6) await Promise.all(chunk.slice(j, j + 6).map(({ id, ...d }) => entity.update(id, d)));
   }
+}
+
+async function deleteRows(entity, rows) {
+  for (let i = 0; i < rows.length; i += 6) await Promise.all(rows.slice(i, i + 6).map((r) => entity.delete(r.id)));
+}
+
+// ---------- free public tables ----------
+const PUBLIC_RANK_FIELDS = ['rank', 'wins', 'losses', 'games', 'adjEM', 'adjO', 'adjD', 'adjT'];
+
+/** Keep PublicRanking equal to the top N rows of the current ratings. */
+export async function publishRankings(db, season, ratingRows, asOf) {
+  const { freeTopN } = await getBillingSettings(db);
+  const top = ratingRows.filter((r) => r.rank <= freeTopN).map((r) => ({
+    teamId: r.teamId, season, asOf, ...Object.fromEntries(PUBLIC_RANK_FIELDS.map((k) => [k, r[k]])),
+  }));
+  const existing = await readAll(db.PublicRanking, { season }, 'rank');
+  const byTeam = new Map(existing.map((r) => [r.teamId, r]));
+  const keep = new Set(top.map((r) => r.teamId));
+  await createMany(db.PublicRanking, top.filter((r) => !byTeam.has(r.teamId)));
+  await updateMany(db.PublicRanking, top.filter((r) => byTeam.has(r.teamId)).map((r) => ({ id: byTeam.get(r.teamId).id, ...r })));
+  await deleteRows(db.PublicRanking, existing.filter((r) => !keep.has(r.teamId)));
+  return top.length;
+}
+
+/** The free version of a prediction: the pick and win chance; projected numbers only after grading. */
+export function toPublicPick(p) {
+  const homeFav = p.predMargin >= 0;
+  if (p.topPickRank && !p.graded) {
+    // A Pro Top Pick: free visitors see only that it exists and when it tips off.
+    return {
+      espnId: p.espnId, season: p.season, gameDay: p.gameDay, date: p.date, topPickRank: p.topPickRank, locked: true, graded: false,
+      neutral: null, homeTeamId: null, awayTeamId: null, homeName: null, awayName: null, pickTeamId: null, pickWinProb: null,
+    };
+  }
+  const row = {
+    espnId: p.espnId, season: p.season, gameDay: p.gameDay, date: p.date, neutral: p.neutral,
+    homeTeamId: p.homeTeamId, awayTeamId: p.awayTeamId, homeName: p.homeName, awayName: p.awayName,
+    pickTeamId: homeFav ? p.homeTeamId : p.awayTeamId,
+    pickWinProb: Math.round((homeFav ? p.winProbHome : 1 - p.winProbHome) * 100) / 100,
+    graded: !!p.graded,
+    topPickRank: p.topPickRank || null,
+    locked: false,
+  };
+  if (p.graded) {
+    Object.assign(row, {
+      predHome: p.predHome, predAway: p.predAway, predMargin: p.predMargin, predTotal: p.predTotal, winProbHome: p.winProbHome,
+      actualHome: p.actualHome, actualAway: p.actualAway, correctWinner: p.correctWinner,
+      marginError: p.marginError, totalError: p.totalError, brier: p.brier,
+    });
+  }
+  return row;
+}
+
+/** Upsert PublicPick rows for these predictions (matched by espnId). */
+export async function publishPicks(db, predictions) {
+  if (!predictions.length) return 0;
+  const ids = predictions.map((p) => p.espnId);
+  const existing = new Map();
+  for (let i = 0; i < ids.length; i += 200) {
+    for (const r of await db.PublicPick.filter({ espnId: { $in: ids.slice(i, i + 200) } }, 'date', 1000)) existing.set(r.espnId, r);
+  }
+  const rows = predictions.map(toPublicPick);
+  await createMany(db.PublicPick, rows.filter((r) => !existing.has(r.espnId)));
+  await updateMany(db.PublicPick, rows.filter((r) => existing.has(r.espnId)).map((r) => ({ id: existing.get(r.espnId).id, ...r })));
+  return rows.length;
+}
+
+export async function jobPublish(db) {
+  const [run] = await db.RatingRun.filter({ isCurrent: true }, '-created_date', 1);
+  if (!run) return { message: 'No ratings yet.' };
+  const ratings = await readAll(db.TeamRating, { season: run.season }, 'rank');
+  const rankings = await publishRankings(db, run.season, ratings, run.asOf);
+  const preds = await readAll(db.Prediction, { season: run.season }, 'date');
+  const picks = await publishPicks(db, preds);
+  const result = { rankings, picks };
+  await log(db, 'publish', true, result);
+  return result;
 }
 
 export async function getSettings(db) {
@@ -176,6 +259,8 @@ export async function jobRate(db) {
   await createMany(db.TeamRating, rows.filter((r) => !current.has(r.teamId)));
   await updateMany(db.TeamRating, rows.filter((r) => current.has(r.teamId)).map((r) => ({ id: current.get(r.teamId).id, ...r })));
 
+  await publishRankings(db, season, rows, asOf);
+
   // Daily history for the team trend charts (one row per team per day; a re-run replaces that day).
   const todays = await readAll(db.RatingHistory, { season, day }, 'rank');
   const hist = new Map(todays.map((h) => [h.teamId, h]));
@@ -202,6 +287,7 @@ export async function jobPredict(db, body = {}) {
   const rated = new Set(cur.ratings.teams.map((t) => t.teamId));
   const days = Math.min(7, Math.max(1, Number(body.days) || s.predictDays));
   const sigma = cur.run.sigma || s.sigma;
+  const billing = await getBillingSettings(db);
   let created = 0, updated = 0, frozen = 0, unrated = 0;
   for (let i = 0; i < days; i++) {
     const day = etDate(i);
@@ -231,14 +317,33 @@ export async function jobPredict(db, body = {}) {
       if (ex) toUpdate.push({ id: ex.id, ...row });
       else toCreate.push(row);
     }
+    assignTopPicks([...existing.values()], [...toCreate, ...toUpdate], billing);
     await createMany(db.Prediction, toCreate);
     await updateMany(db.Prediction, toUpdate);
+    await publishPicks(db, [...toCreate, ...toUpdate]);
     created += toCreate.length;
     updated += toUpdate.length;
   }
   const result = { days, created, updated, frozen, skippedUnrated: unrated };
   await log(db, 'predict', true, result);
   return result;
+}
+
+/**
+ * Top Picks of the day (Pro): the model's most confident picks among competitive games
+ * (favourite's win chance at or below topPickMaxProb, so obvious mismatches don't qualify).
+ * Ranks of games that have already tipped off never change; open slots are filled from upcoming games.
+ * Sets topPickRank (1..N or null) on each open row in place.
+ */
+export function assignTopPicks(dayExisting, openRows, { topPicks = 3, topPickMaxProb = 0.85 } = {}) {
+  const openIds = new Set(openRows.map((r) => r.espnId));
+  const used = new Set(dayExisting.filter((p) => !openIds.has(p.espnId) && p.topPickRank).map((p) => p.topPickRank));
+  const slots = [];
+  for (let k = 1; k <= topPicks; k++) if (!used.has(k)) slots.push(k);
+  const conf = (r) => Math.max(r.winProbHome, 1 - r.winProbHome);
+  const ranked = openRows.filter((r) => conf(r) <= topPickMaxProb).sort((a, b) => conf(b) - conf(a) || a.espnId.localeCompare(b.espnId));
+  for (const r of openRows) r.topPickRank = null;
+  ranked.slice(0, slots.length).forEach((r, i) => (r.topPickRank = slots[i]));
 }
 
 export async function jobGrade(db) {
@@ -262,6 +367,8 @@ export async function jobGrade(db) {
     }
   }
   await updateMany(db.Prediction, updates);
+  const byId = new Map(due.map((p) => [p.id, p]));
+  await publishPicks(db, updates.map((u) => ({ ...byId.get(u.id), ...u })));
   const result = { graded: updates.length, stillWaiting: due.length - updates.length };
   await log(db, 'grade', true, result);
   return result;
@@ -323,6 +430,7 @@ export async function runJob(db, body = {}) {
     case 'grade': return jobGrade(db);
     case 'backtest': return jobBacktest(db, body);
     case 'status': return jobStatus(db);
+    case 'publish': return jobPublish(db);
     case 'daily': {
       const out = {};
       out.import = await jobImport(db, {});

@@ -1,0 +1,78 @@
+{
+  "name": "BillingSettings",
+  "type": "object",
+  "description": "Prices and monetization settings (Admin page). Blank values use the defaults.",
+  "properties": {
+    "salesOpen": {
+      "type": "boolean",
+      "description": "Sell passes",
+      "default": true
+    },
+    "currency": {
+      "type": "string",
+      "description": "3-letter code, default usd"
+    },
+    "weekPrice": {
+      "type": "number",
+      "description": "7-day pass in cents, default 499"
+    },
+    "monthPrice": {
+      "type": "number",
+      "description": "30-day pass in cents, default 999"
+    },
+    "seasonPrice": {
+      "type": "number",
+      "description": "Season pass in cents, default 2999"
+    },
+    "seasonPassEnd": {
+      "type": "string",
+      "description": "MM-DD the season pass ends, default 04-30"
+    },
+    "freeTopN": {
+      "type": "number",
+      "description": "Teams shown free on Rankings, default 25"
+    },
+    "topPicks": {
+      "type": "number",
+      "description": "Pro Top Picks per day, default 3 (0 = off)"
+    },
+    "topPickMaxProb": {
+      "type": "number",
+      "description": "Only games whose favourite is at or below this win chance qualify, default 0.85"
+    },
+    "adsenseClient": {
+      "type": "string",
+      "description": "Google AdSense publisher id, e.g. ca-pub-1234567890123456 (blank = no ads)"
+    },
+    "adsenseSlot": {
+      "type": "string",
+      "description": "AdSense ad unit slot id"
+    },
+    "sponsorText": {
+      "type": "string",
+      "description": "Optional sponsor banner text"
+    },
+    "sponsorUrl": {
+      "type": "string",
+      "description": "Sponsor link"
+    }
+  },
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

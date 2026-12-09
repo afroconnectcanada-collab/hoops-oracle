@@ -1,0 +1,109 @@
+{
+  "name": "PublicPick",
+  "type": "object",
+  "description": "Free view of a prediction: the pick and win chance; projected scores only after the game is graded",
+  "properties": {
+    "espnId": {
+      "type": "string"
+    },
+    "season": {
+      "type": "string"
+    },
+    "gameDay": {
+      "type": "string"
+    },
+    "date": {
+      "type": "string"
+    },
+    "neutral": {
+      "type": "boolean"
+    },
+    "homeTeamId": {
+      "type": "string"
+    },
+    "awayTeamId": {
+      "type": "string"
+    },
+    "homeName": {
+      "type": "string"
+    },
+    "awayName": {
+      "type": "string"
+    },
+    "pickTeamId": {
+      "type": "string",
+      "description": "Predicted winner"
+    },
+    "pickWinProb": {
+      "type": "number",
+      "description": "Predicted winner's win chance, 0.5 to 1"
+    },
+    "graded": {
+      "type": "boolean",
+      "default": false
+    },
+    "topPickRank": {
+      "type": "number",
+      "description": "Pro Top Pick number"
+    },
+    "locked": {
+      "type": "boolean",
+      "description": "Pro Top Pick not yet played: teams and pick hidden"
+    },
+    "predHome": {
+      "type": "number"
+    },
+    "predAway": {
+      "type": "number"
+    },
+    "predMargin": {
+      "type": "number"
+    },
+    "predTotal": {
+      "type": "number"
+    },
+    "winProbHome": {
+      "type": "number"
+    },
+    "actualHome": {
+      "type": "number"
+    },
+    "actualAway": {
+      "type": "number"
+    },
+    "correctWinner": {
+      "type": "boolean"
+    },
+    "marginError": {
+      "type": "number"
+    },
+    "totalError": {
+      "type": "number"
+    },
+    "brier": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "espnId",
+    "gameDay"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

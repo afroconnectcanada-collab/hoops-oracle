@@ -1,4 +1,4 @@
-import { getCurrentRun, getGradedPredictions, getLatestBacktest } from '@/lib/data';
+import { getCurrentRun, getGraded, getLatestBacktest } from '@/lib/data';
 import { f2, pct } from '@/lib/model';
 import { Async, Empty, LineChart, PageHead, Stat, useAsync } from '@/components/ui';
 
@@ -62,8 +62,8 @@ function Calibration({ rows }) {
 
 async function load() {
   const run = await getCurrentRun();
-  const [graded, bt] = await Promise.all([run ? getGradedPredictions(run.season) : [], getLatestBacktest()]);
-  return { live: summarize(graded), bt };
+  const [graded, bt] = await Promise.all([run ? getGraded(run.season) : [], getLatestBacktest()]);
+  return { live: summarize(graded), top: summarize(graded.filter((p) => p.topPickRank)), bt };
 }
 
 export default function Accuracy() {
@@ -72,8 +72,20 @@ export default function Accuracy() {
     <div>
       <PageHead title="Prediction Accuracy" sub="Every prediction is saved before tip-off and graded after the final buzzer. Nothing is edited afterwards." />
       <Async state={state}>
-        {({ live, bt }) => (
+        {({ live, top, bt }) => (
           <div className="space-y-8">
+            {top && (
+              <section className="space-y-3">
+                <h2 className="h2">Pro Top Picks record</h2>
+                <p className="text-muted text-sm max-w-3xl">Each day's Top Picks are hidden from free visitors until the games finish, then published here, wins and losses alike.</p>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                  <Stat label="Top Picks record" value={`${Math.round(top.accuracy * top.n)}-${top.n - Math.round(top.accuracy * top.n)}`} sub={`${pct(top.accuracy, 1)} winners`} tone={top.accuracy >= 0.6 ? 'good' : ''} />
+                  <Stat label="Margin error (avg)" value={top.marginMAE.toFixed(1)} sub="points" />
+                  <Stat label="Total error (avg)" value={top.totalMAE.toFixed(1)} sub="points" />
+                  <Stat label="Games" value={top.n} />
+                </div>
+              </section>
+            )}
             <section className="space-y-3">
               <h2 className="h2">Live record this season</h2>
               {!live ? (

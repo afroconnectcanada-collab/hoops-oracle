@@ -1,26 +1,28 @@
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
-import { getRatings, getTeamGames, getTeamHistory, getTeamPredictions, getTeams, teamName } from '@/lib/data';
+import { getCurrentRun, getTeamDetail, getTeamGames, getTeams, teamName } from '@/lib/data';
+import { useAuth } from '@/hooks/useAuth';
+import { AdSlot, Paywall } from '@/components/monetize';
 import { f1, pct, signed, spread } from '@/lib/model';
 import { Async, Empty, LineChart, Stat, TeamLink, TeamLogo, useAsync } from '@/components/ui';
 
-async function load(teamId) {
-  const [{ run, rows }, teams] = await Promise.all([getRatings(), getTeams()]);
+async function load(teamId, isPro) {
+  const [run, teams] = await Promise.all([getCurrentRun(), getTeams()]);
   const team = teams.get(teamId);
-  const rating = rows.find((r) => r.teamId === teamId);
-  if (!run) return { team, rating: null, teams };
-  const [games, history, preds] = await Promise.all([getTeamGames(teamId, run.season), getTeamHistory(teamId, run.season), getTeamPredictions(teamId, run.season)]);
-  return { team, rating, run, games, history, preds, teams, total: rows.length };
+  if (!run) return { team, rating: null, teams, isPro };
+  const [games, detail] = await Promise.all([getTeamGames(teamId, run.season), getTeamDetail(teamId, isPro)]);
+  return { team, rating: detail.rating, run, games, history: detail.history, preds: detail.predictions, teams, total: run.teamCount, isPro };
 }
 
 export default function Team() {
   const { teamId } = useParams();
-  const state = useAsync(() => load(teamId), [teamId]);
+  const { isPro, loading } = useAuth();
+  const state = useAsync(() => (loading ? new Promise(() => {}) : load(teamId, isPro)), [teamId, isPro, loading]);
   return (
     <div>
       <Link to="/" className="btn-ghost -ml-3 mb-2"><ArrowLeft size={16} /> Rankings</Link>
       <Async state={state} empty={state.data && !state.data.team && <Empty title="Team not found" />}>
-        {({ team, rating, games, history, preds, teams, total }) => {
+        {({ team, rating, games, history, preds, teams, total, isPro: pro }) => {
           const upcoming = (preds || []).filter((p) => !p.graded && Date.parse(p.date) > Date.now() - 3 * 3600e3);
           return (
             <div className="space-y-6">
@@ -31,7 +33,7 @@ export default function Team() {
                   <p className="text-muted mt-1">
                     {team.name}
                     {team.conference ? ` · ${team.conference}` : ''}
-                    {rating ? ` · ${rating.wins}-${rating.losses}` : ''}
+                    {rating ? ` · ${rating.wins}-${rating.losses}` : games?.length ? ` · ${games.filter((g) => (g.homeTeamId === team.espnId ? g.homeScore > g.awayScore : g.awayScore > g.homeScore)).length}-${games.filter((g) => (g.homeTeamId === team.espnId ? g.homeScore < g.awayScore : g.awayScore < g.homeScore)).length} vs D1` : ''}
                   </p>
                 </div>
                 {rating && (
@@ -43,7 +45,22 @@ export default function Team() {
                 )}
               </div>
 
-              {rating ? (
+              {!pro && rating && (
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                  <Stat label="AdjEM" value={signed(rating.adjEM)} sub={`Rank ${rating.rank}`} />
+                  <Stat label="AdjO" value={f1(rating.adjO)} />
+                  <Stat label="AdjD" value={f1(rating.adjD)} />
+                  <Stat label="Tempo" value={f1(rating.adjT)} />
+                </div>
+              )}
+              {!pro && (
+                <Paywall
+                  compact
+                  title={rating ? 'See the full scouting report' : `${teamName(team)}'s ratings are a Pro feature`}
+                  text={`${rating ? '' : 'Free access covers the top 25 teams. '}Pro adds strength of schedule, recent form, luck, every national rank, rating trends and projections for upcoming games.`}
+                />
+              )}
+              {!pro ? null : rating ? (
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                   <Stat label="AdjEM" value={signed(rating.adjEM)} sub={`Rank ${rating.rank}`} />
                   <Stat label="AdjO" value={f1(rating.adjO)} sub={`Rank ${rating.rankO} · raw ${f1(rating.rawO)}`} />
@@ -97,6 +114,7 @@ export default function Team() {
                 </div>
               )}
 
+              <AdSlot />
               <div className="card overflow-x-auto">
                 <div className="h2 px-4 pt-4">Game log</div>
                 {games?.length ? (
